@@ -1111,11 +1111,17 @@ impl Memory {
         self.log = log;
     }
 
+    /// The log, where it is on and still delivers lines (`memory_log.rs`: a line budget ends it):
+    /// the callers that make a line, or ask a device address for one, ask this.
+    fn log_open(&self) -> Option<&MemoryLog> {
+        self.log.as_ref().filter(|log| log.open())
+    }
+
     /// Say `what` happened to `block`, where the log is on: its device address from its buffer of
     /// addresses, else asked of its memory where blocks are allocated with the device-address
     /// flag (`memory_log::address_of`).
     fn say_block(&self, device: &ash::Device, what: &str, block: &Block) {
-        let Some(log) = &self.log else {
+        let Some(log) = self.log_open() else {
             return;
         };
         let imported = block
@@ -1136,7 +1142,7 @@ impl Memory {
     /// Say `what` happened to `placement`, a placement of `class` where given, where the log is on
     /// and the placement is in a pooled block and at least [`LOGGED_PLACEMENT_BYTES`] long.
     fn say_placement(&self, what: &str, placement: &Placement, class: Option<MemoryClass>) {
-        let Some(log) = &self.log else {
+        let Some(log) = self.log_open() else {
             return;
         };
         let pooled = placement.block.is_some_and(|index| {
@@ -1321,7 +1327,7 @@ impl Memory {
         dedicated: bool,
         used: u64,
     ) -> usize {
-        if self.log.is_some() {
+        if self.log_open().is_some() {
             let what = match (dedicated, holds) {
                 (false, Holds::Buffers) => "made a pooled block of buffers",
                 (false, Holds::Images) => "made a pooled block of images",
@@ -1628,6 +1634,14 @@ impl Memory {
             if self.device_address {
                 info = info.push_next(&mut flags);
             }
+            // The line before the call: a process the host kills in it leaves this as the last one.
+            if let Some(log) = self.log_open() {
+                log.line(format!(
+                    "metal2vulkan: memory: importing host memory 0x{:x}, {size} bytes, type \
+                     {type_index}",
+                    pointer.as_ptr() as usize
+                ));
+            }
             // SAFETY: `info` and its chain live for the call; the type index is the device's and
             // allows the pointer; the caller's contract keeps the memory mapped.
             match unsafe { device.allocate_memory(&info, None) } {
@@ -1775,7 +1789,7 @@ impl Memory {
                 Ok(memory) => {
                     // A successful import owns the descriptor: Vulkan closes it with the memory.
                     let _ = fd.into_raw_fd();
-                    if let Some(log) = &self.log {
+                    if let Some(log) = self.log_open() {
                         let handle = vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT;
                         let (what, address) = match image {
                             Some(_) => ("imported a dma-buf for an image", None),
@@ -1835,11 +1849,19 @@ impl Memory {
             if self.device_address {
                 info = info.push_next(&mut flags);
             }
+            // The line before the call: a process the host kills in it leaves this as the last one.
+            if let Some(log) = self.log_open() {
+                log.line(format!(
+                    "metal2vulkan: memory: importing host memory 0x{:x}, {size} bytes, type \
+                     {type_index}",
+                    pointer.as_ptr() as usize
+                ));
+            }
             // SAFETY: `info` and its chain live for the call; the type index is the device's and
             // allows the pointer; the caller's contract keeps the memory mapped.
             match unsafe { device.allocate_memory(&info, None) } {
                 Ok(memory) => {
-                    if let Some(log) = &self.log {
+                    if let Some(log) = self.log_open() {
                         let what = "imported a chunk of a host region";
                         log.say(what, memory, type_index, size, None);
                     }

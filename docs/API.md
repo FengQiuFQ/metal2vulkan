@@ -937,7 +937,9 @@ address, a dma-buf import), its handle, memory type, bytes and device address ra
 device gives addresses. On NVIDIA that range is the GPU virtual address a fault report names. It
 also logs each placement of 4 MiB or more in a pooled block as it is placed and returned: an image
 or a buffer, its memory class where placed, its bytes, its offset and its block's handle and type.
-That text is for people, not a contract.
+`METAL2VULKAN_LOG_MEMORY_LINES`, a positive integer, bounds the lines the log delivers in a process: after
+that many it delivers one closing line (the log ends there) and nothing more. That text is for people, not a
+contract.
 
 Each entry below gives the code, its category, the `Degradation` kind (or the `PrecisionNote`) and
 what triggers it; a runtime kind's cost follows. The kind's rustdoc states the trigger, cost and

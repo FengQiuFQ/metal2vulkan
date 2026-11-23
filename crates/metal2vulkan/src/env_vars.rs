@@ -4,7 +4,7 @@
 //! binary's `--help`. Paths retain their raw `OsString`. Accessors read the environment when
 //! called. No variable here changes what the library compiles.
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 
 /// One row in the documented registry. `default`/`effect` are for `--help` only.
 pub struct EnvVar {
@@ -59,6 +59,14 @@ pub const REGISTRY: &[EnvVar] = &[
                  its memory class (placed), bytes, offset and block, to show what makes and \
                  frees blocks; set to anything but empty or 0",
     },
+    EnvVar {
+        name: "METAL2VULKAN_LOG_MEMORY_LINES",
+        default: "unset (no limit)",
+        effect: "metal2vulkan-runtime's memory log (METAL2VULKAN_LOG_MEMORY): the most lines it \
+                 delivers in a process, a positive decimal integer; the line after the last says \
+                 the log ends there, and nothing follows it; unset, empty, 0 or anything that is \
+                 not such a number is no limit",
+    },
 ];
 
 /// Multi-line `--help` block listing every registry var.
@@ -101,6 +109,24 @@ pub fn log_memory() -> bool {
         .is_some_and(|value| !value.is_empty() && value != "0")
 }
 
+/// The most lines metal2vulkan-runtime's memory log delivers in a process (`REGISTRY`): the
+/// positive decimal integer `METAL2VULKAN_LOG_MEMORY_LINES` is set to. `None`, no limit, where it
+/// is unset, empty, `0`, not such a number, or not Unicode. A default-off diagnostic's bound: it
+/// changes no allocation, only how much is printed.
+pub fn log_memory_lines() -> Option<u64> {
+    line_budget(std::env::var_os("METAL2VULKAN_LOG_MEMORY_LINES").as_deref())
+}
+
+/// [`log_memory_lines`]'s reading of the variable's value.
+fn line_budget(value: Option<&OsStr>) -> Option<u64> {
+    value?
+        .to_str()?
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .filter(|&lines| lines > 0)
+}
+
 /// Optional path override for an external tool `cmd` (`llvm-as`, `spirv-val`, …), read from
 /// `METAL2VULKAN_<CMD>` (uppercased, `-`→`_`). A dynamic family — one var per tool the binary or
 /// the crate's test support runs — documented in `REGISTRY` as a single `METAL2VULKAN_<TOOL>`
@@ -111,4 +137,43 @@ pub fn tool_path_override(cmd: &str) -> Option<OsString> {
         "METAL2VULKAN_{}",
         cmd.replace('-', "_").to_ascii_uppercase()
     ))
+}
+
+#[cfg(test)]
+mod line_budget_tests {
+    use super::line_budget;
+    use std::ffi::OsStr;
+
+    fn read(value: &str) -> Option<u64> {
+        line_budget(Some(OsStr::new(value)))
+    }
+
+    /// A positive decimal integer is the budget; everything else, unset included, is no limit.
+    #[test]
+    fn a_positive_integer_is_the_budget_and_nothing_else_is() {
+        assert_eq!(read("50000"), Some(50_000));
+        assert_eq!(read("1"), Some(1));
+        assert_eq!(read(" 7 "), Some(7));
+        assert_eq!(line_budget(None), None);
+        for no_limit in [
+            "",
+            "0",
+            "00",
+            "-5",
+            "1.5",
+            "many",
+            "5 lines",
+            "0x10",
+            "99999999999999999999999",
+        ] {
+            assert_eq!(read(no_limit), None, "{no_limit:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_value_that_is_not_unicode_is_no_limit() {
+        use std::os::unix::ffi::OsStrExt;
+        assert_eq!(line_budget(Some(OsStr::from_bytes(b"5\xff"))), None);
+    }
 }

@@ -10,6 +10,10 @@
 //!   bytes and range again. Memory that waits for the batches in flight before it is freed
 //!   (`freed_memory.rs`) is named as it starts to wait. The memory device creation makes and frees
 //!   to prime the driver (`device/prime.rs`) is not logged.
+//! - **Before an import of host memory.** A line says the import is about to be asked of the
+//!   driver (`importing host memory 0x.., N bytes, type T`), before the allocation, so that a
+//!   process the host kills inside the call leaves it as its last line; the line that follows
+//!   the call names the memory that came.
 //! - **Large placements.** One line per placement of at least `LOGGED_PLACEMENT_BYTES` (4 MiB)
 //!   in a pooled block, as it is placed and as it is returned ([`placement_line`]): whether it is
 //!   an image or a buffer, its memory class where placed, its bytes, its offset and its block's
@@ -23,12 +27,19 @@
 //!   dma-buf import, to which no other resource may be bound. On NVIDIA's drivers a buffer's
 //!   device address is the GPU virtual address the driver's fault reports name.
 //! - **Off, it costs nothing.** The switch is read once; no buffer is made and no line formatted.
+//! - **A line budget.** `METAL2VULKAN_LOG_MEMORY_LINES` (`metal2vulkan::env_vars`), read once,
+//!   bounds the lines the log delivers in the process, every device's together: after that many,
+//!   one closing line says the log ends there ([`closing_line`]) and nothing follows it. A log that
+//!   has ended is no log for the callers that make one per line ([`MemoryLog::new`]) and for the
+//!   device's own ([`MemoryLog::open`]): they format no line and ask no device address. Unset,
+//!   empty, `0` or not a number, there is no limit and nothing is counted.
 
 use super::driver_facts::inform_through;
 use super::memory::MemoryClass;
 use super::release;
 use super::MessageSink;
 use ash::vk;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 /// The id name of the log's messages.
@@ -40,17 +51,86 @@ fn enabled() -> bool {
     *ON.get_or_init(metal2vulkan::env_vars::log_memory)
 }
 
+/// What a line asked of the log gets (`Budget::turn`).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Turn {
+    /// The line is delivered.
+    Deliver,
+    /// The budget's last line was delivered: this request delivers the closing line instead (the
+    /// budget is the number of lines the log ended after).
+    Close(u64),
+    /// The log has ended: nothing is delivered.
+    Ended,
+}
+
+/// A line budget, and the lines asked of the log under it. With no `limit` nothing is counted.
+pub(super) struct Budget {
+    limit: Option<u64>,
+    asked: AtomicU64,
+}
+
+impl Budget {
+    pub(super) const fn new(limit: Option<u64>) -> Budget {
+        Budget {
+            limit,
+            asked: AtomicU64::new(0),
+        }
+    }
+
+    /// Count a line asked of the log and say what it gets: the first `limit` are delivered, the
+    /// next is the closing line (in its place), the rest nothing. Counted in one atomic, so
+    /// threads asking together get distinct turns.
+    pub(super) fn turn(&self) -> Turn {
+        let Some(limit) = self.limit else {
+            return Turn::Deliver;
+        };
+        match self.asked.fetch_add(1, Ordering::Relaxed) {
+            asked if asked < limit => Turn::Deliver,
+            asked if asked == limit => Turn::Close(limit),
+            _ => Turn::Ended,
+        }
+    }
+
+    /// Whether the closing line has been asked for: the log is over, and a caller that would
+    /// make a line for it need not.
+    pub(super) fn ended(&self) -> bool {
+        self.limit
+            .is_some_and(|limit| self.asked.load(Ordering::Relaxed) > limit)
+    }
+}
+
+/// The process's budget (`METAL2VULKAN_LOG_MEMORY_LINES`): read once, with the first line asked.
+fn process_budget() -> &'static Budget {
+    static BUDGET: OnceLock<Budget> = OnceLock::new();
+    BUDGET.get_or_init(|| Budget::new(metal2vulkan::env_vars::log_memory_lines()))
+}
+
+/// The line that ends a log of `lines` lines.
+pub(super) fn closing_line(lines: u64) -> String {
+    format!(
+        "metal2vulkan: memory: the log ends here after {lines} lines \
+         (METAL2VULKAN_LOG_MEMORY_LINES)"
+    )
+}
+
 /// A device's memory log, where the switch is on: where its lines go.
 pub(super) struct MemoryLog {
     sink: Option<MessageSink>,
 }
 
 impl MemoryLog {
-    /// The log of a device whose instance reports to `sink`, where the switch is on.
+    /// The log of a device whose instance reports to `sink`, where the switch is on and the
+    /// budget's lines are not all delivered.
     pub(super) fn new(sink: Option<&MessageSink>) -> Option<MemoryLog> {
-        enabled().then(|| MemoryLog {
+        (enabled() && !process_budget().ended()).then(|| MemoryLog {
             sink: sink.cloned(),
         })
+    }
+
+    /// Whether the log still delivers lines: its budget's closing line has not been asked for.
+    /// Where it is not, a caller makes no line and asks for no device address.
+    pub(super) fn open(&self) -> bool {
+        !process_budget().ended()
     }
 
     /// Say `what` happened to `memory` (`bytes` bytes of type `type_index`, its device address
@@ -78,9 +158,16 @@ impl MemoryLog {
         ));
     }
 
-    /// Deliver `text`, a line of the log.
+    /// Deliver `text`, a line of the log, where the process's budget allows: the budget's last
+    /// turn delivers the closing line in its place, and a log that has ended nothing.
     pub(super) fn line(&self, text: String) {
-        inform_through(self.sink.as_ref(), ID_NAME, text);
+        match process_budget().turn() {
+            Turn::Deliver => inform_through(self.sink.as_ref(), ID_NAME, text),
+            Turn::Close(lines) => {
+                inform_through(self.sink.as_ref(), ID_NAME, closing_line(lines));
+            }
+            Turn::Ended => {}
+        }
     }
 }
 
