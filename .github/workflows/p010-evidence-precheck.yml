@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: P010 recorded measurement precheck
+on:
+  push:
+    branches: ['qa/plato-3017-precheck-1218']
+permissions:
+  contents: read
+jobs:
+  recompute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .qa/plato-decision2
+          persist-credentials: false
+      - name: Check frozen numeric evidence
+        run: |
+          set -eu
+          printf '%s  %s\n' '404a0d283b70a727890dce3a4109cafb33582e11cad1fbcab97e8e9120ccbda3' '.qa/plato-decision2/measurements.json' | sha256sum -c -
+      - name: Recompute existing real measurement costs
+        run: python3 -B .qa/plato-decision2/recompute.py .qa/plato-decision2/measurements.json --out result
+      - name: State scope in job summary
+        if: always()
+        run: |
+          echo 'This job rechecks recorded numeric evidence only. No compilation, runtime tests, hardware use or fresh guest A/B.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'A green job means data consistency. P010 has no >=5% single-change guest evidence and is NOT qualified for a PR.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p010-recorded-cost-precheck
+          path: result
+          retention-days: 7

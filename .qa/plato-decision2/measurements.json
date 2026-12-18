@@ -1,0 +1,319 @@
+{
+  "kind": "historical_guest_measurement_extract_not_an_AB_test",
+  "source_tree_current": "2868a1c5a469ece9941a7c93ea940999e08739cd",
+  "prior_derived_sha256": "e3cdc53ca6fd7e58ca96bd39134a0a9f4f67256c67955efd0e650aae1dc14b74",
+  "captures": [
+    {
+      "capture": "trip0Pull",
+      "source_gpu": "trip0Pull.gpu",
+      "source_gpu_sha256": "056ff9fe4512fc90f7e4e6bc185e2c2ad8e82f4d1f989108bcfabcef23f21471",
+      "source_json": "trip0Pull.json",
+      "source_json_sha256": "c85431ef8724d56adb220353117152e2fd72f393690d4f5553acf2fa971ac891",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165932409,
+          "card_raw_ns": 105741170422058,
+          "count": 13973,
+          "bytes": 0,
+          "total_nanos": 14386118,
+          "longest_nanos": 161875,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165933409,
+          "card_raw_ns": 105742170023464,
+          "count": 14906,
+          "bytes": 0,
+          "total_nanos": 16323430,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165934409,
+          "card_raw_ns": 105743170007683,
+          "count": 17239,
+          "bytes": 0,
+          "total_nanos": 19370906,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    },
+    {
+      "capture": "trip0Close",
+      "source_gpu": "trip0Close.gpu",
+      "source_gpu_sha256": "a044631eef0ea7f422660b49e486288dc69b741b70974ca2b190398d9d3b6a96",
+      "source_json": "trip0Close.json",
+      "source_json_sha256": "62d7c98b924f8e6faab4cd367328ad23dcd5031cc10878e5d98a93caf399bef8",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165938409,
+          "card_raw_ns": 105747170302056,
+          "count": 17784,
+          "bytes": 0,
+          "total_nanos": 20047002,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165939409,
+          "card_raw_ns": 105748170868358,
+          "count": 18076,
+          "bytes": 0,
+          "total_nanos": 20820332,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    },
+    {
+      "capture": "trip1Pull",
+      "source_gpu": "trip1Pull.gpu",
+      "source_gpu_sha256": "f6d752ade995eb233421d960447b0521fb74f8b6e39f65cd7f5de9b2668f9ffd",
+      "source_json": "trip1Pull.json",
+      "source_json_sha256": "2f81f2a29cae856fee76d4f06415339450c1a44b9f46e2f06ecdc121cff7e1bb",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165945410,
+          "card_raw_ns": 105754170798720,
+          "count": 18201,
+          "bytes": 0,
+          "total_nanos": 21110383,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165946410,
+          "card_raw_ns": 105755171302001,
+          "count": 19565,
+          "bytes": 0,
+          "total_nanos": 23218437,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165947410,
+          "card_raw_ns": 105756171524813,
+          "count": 19747,
+          "bytes": 0,
+          "total_nanos": 23481041,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    },
+    {
+      "capture": "trip1Close",
+      "source_gpu": "trip1Close.gpu",
+      "source_gpu_sha256": "12b3bd5c6fc4accb9a23dd59fc322842d3cf91ba254e25eee9eadbbff0a16524",
+      "source_json": "trip1Close.json",
+      "source_json_sha256": "c6d8831875499b8ea52c8c7d8b0480e7cd7866287be27dc7584b06ab97dc93f7",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165951410,
+          "card_raw_ns": 105760171704187,
+          "count": 20220,
+          "bytes": 0,
+          "total_nanos": 24116306,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165952410,
+          "card_raw_ns": 105761171723561,
+          "count": 20565,
+          "bytes": 0,
+          "total_nanos": 25072471,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    },
+    {
+      "capture": "trip2Pull",
+      "source_gpu": "trip2Pull.gpu",
+      "source_gpu_sha256": "adb199b7ed8fca128fe3e04d686c8c6ff26eeb3a4c9ad367a6858885fe4a8627",
+      "source_json": "trip2Pull.json",
+      "source_json_sha256": "6f3b11844bfd2c8a67b1502851c2bf14bb3e5470406e97904026ea2fae83ba40",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165958411,
+          "card_raw_ns": 105767172304236,
+          "count": 20724,
+          "bytes": 0,
+          "total_nanos": 25503205,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165959411,
+          "card_raw_ns": 105768172404079,
+          "count": 21965,
+          "bytes": 0,
+          "total_nanos": 27215356,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165960411,
+          "card_raw_ns": 105769173076787,
+          "count": 23230,
+          "bytes": 0,
+          "total_nanos": 29336317,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    },
+    {
+      "capture": "trip2Close",
+      "source_gpu": "trip2Close.gpu",
+      "source_gpu_sha256": "c0688c46f141d9b74bb3748763d49fde0c08f3b5ac43a12190f3af6684484def",
+      "source_json": "trip2Close.json",
+      "source_json_sha256": "280275e3760b5a234a89c4e3fc62ff631fbf658fb77c9db28bbacdea7adc2b4e",
+      "version_label": "gpsMotionLab",
+      "apk_sha256": null,
+      "thermal": "Thermal Status: 1",
+      "source_base": "historical gpsMotionLab; exact APK SHA not recorded in this capture",
+      "sample_scope": "all image-view create completions represented by this runtime Metrics; eligibility/destroy/in-flight not recorded",
+      "snapshots": [
+        {
+          "wall_ms": 1797165964413,
+          "card_raw_ns": 105773174383348,
+          "count": 24235,
+          "bytes": 0,
+          "total_nanos": 30987212,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        },
+        {
+          "wall_ms": 1797165965413,
+          "card_raw_ns": 105774174394129,
+          "count": 24597,
+          "bytes": 0,
+          "total_nanos": 31806551,
+          "longest_nanos": 212031,
+          "longest_bytes": 0,
+          "over_1_ms": 0,
+          "over_5_ms": 0,
+          "over_20_ms": 0
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "run": "lt17Match1",
+      "apk_sha256": "58007c4788c2005d60b5d7a55ea09136e915c9debf1719a1711527467e38cca6",
+      "swap_gap_ns": 39407396,
+      "up_to_swap_ns": 328519230,
+      "texture_jobs_sum_ns": 800837,
+      "texture_up_to_swap_sum_ns": 30205374
+    },
+    {
+      "run": "lt17Match2",
+      "apk_sha256": "58007c4788c2005d60b5d7a55ea09136e915c9debf1719a1711527467e38cca6",
+      "swap_gap_ns": 36612135,
+      "up_to_swap_ns": 325510975,
+      "texture_jobs_sum_ns": 694421,
+      "texture_up_to_swap_sum_ns": 29024788
+    },
+    {
+      "run": "lt18Match1",
+      "apk_sha256": "081207954a32313ae97462b8f53ef1905192dffdc110fd95b135056dd361efc1",
+      "swap_gap_ns": 24715104,
+      "up_to_swap_ns": 314130509,
+      "texture_jobs_sum_ns": 692551,
+      "texture_up_to_swap_sum_ns": 33445156
+    },
+    {
+      "run": "lt18Match2",
+      "apk_sha256": "081207954a32313ae97462b8f53ef1905192dffdc110fd95b135056dd361efc1",
+      "swap_gap_ns": 30126927,
+      "up_to_swap_ns": 339209696,
+      "texture_jobs_sum_ns": 1128701,
+      "texture_up_to_swap_sum_ns": 36253288
+    }
+  ],
+  "first": {
+    "label": "First",
+    "no_submit_ns": 329280833,
+    "frame_span_ns": 387971458,
+    "frame_end_up_ns": 407352374,
+    "texture_jobs_clipped_sum_ns": 18145990,
+    "texture_jobs_frame_sum_ns": 26951561,
+    "texture_jobs_up_to_end_sum_ns": 26951561
+  },
+  "candidate_pr": 3017,
+  "new_guest_AB": false,
+  "per_object_eligibility": null,
+  "view_destroy_ns": null,
+  "content_ready_endpoint": null
+}
