@@ -196,7 +196,21 @@ fn a_differing_link_gets_its_own_words() {
         let assigned = crate::spirv::serialize::SymbolTable::resolve(&table, sym)?;
         Some(assigned + u32::from(*sym == moved))
     };
-    let plain = relocated(&vertex, &table).expect("the plain link relocates");
+    let calls = std::cell::Cell::new(0);
+    let counted = |sym: &Symbol| {
+        calls.set(calls.get() + 1);
+        crate::spirv::serialize::SymbolTable::resolve(&table, sym)
+    };
+    let plain = relocated(&vertex, &counted).expect("the plain link relocates");
+    assert_eq!(calls.get(), artifact.module.relocs.len());
+    let missing = |_: &Symbol| None;
+    assert_eq!(
+        relocated(&vertex, &missing).unwrap_err(),
+        relocate(artifact, &missing).unwrap_err()
+    );
+    calls.set(0);
+    assert!(Arc::ptr_eq(&plain, &relocated(&vertex, &counted).unwrap()));
+    assert_eq!(calls.get(), artifact.module.relocs.len());
     let other = relocated(&vertex, &shifted).expect("the shifted link relocates");
     assert_ne!(
         &plain[..],
@@ -220,4 +234,22 @@ fn a_differing_link_gets_its_own_words() {
         "the words the slot gives must be the words relocating the module again gives: only the \
          reserved literals differ between links, so a memo keyed on them is exact or it is wrong"
     );
+}
+
+/// A bad slot must still fail before a later missing symbol, and must not populate the cache.
+#[test]
+fn relocation_misses_preserve_the_first_error() {
+    let Some(library) = library() else { return };
+    let (vertex, _) = pair(&device(), &library);
+    let mut bad = vertex.artifact().clone();
+    bad.module.relocs[0].1 = u32::MAX;
+    let first = bad.module.relocs[0].0.clone();
+    assert!(bad.module.relocs.iter().any(|(sym, _)| sym != &first));
+    let bad = CompiledFunction::new(Arc::new(bad));
+    let all = |_: &Symbol| Some(1);
+    let only_first = |sym: &Symbol| (*sym == first).then_some(1);
+    let offset = relocate(bad.artifact(), &all).unwrap_err();
+    assert_eq!(relocated(&bad, &all).unwrap_err(), offset);
+    assert_eq!(relocated(&bad, &only_first).unwrap_err(), offset);
+    assert_eq!(relocated(&bad, &all).unwrap_err(), offset);
 }

@@ -47,7 +47,13 @@ pub fn relocated(c: &CompiledFunction, link: &impl SymbolTable) -> Result<Arc<[u
         return Ok(words);
     }
     note_relocated();
-    let words: Arc<[u32]> = relocate(a, link)?.into();
+    // The key already holds every literal in relocation order. Patch the final allocation
+    // directly so the words we keep are built from exactly those assignments.
+    let mut words: Arc<[u32]> = Arc::from(a.module.words.as_slice());
+    let mut values = assigned.iter().copied();
+    crate::spirv::serialize::write_relocations(&a.module, Arc::make_mut(&mut words), |_| {
+        values.next()
+    })?;
     c.last_relocation().keep(assigned, &words);
     Ok(words)
 }

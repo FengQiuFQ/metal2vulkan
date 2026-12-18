@@ -93,16 +93,25 @@ impl SymbolTable for std::collections::BTreeMap<Symbol, u32> {
 /// nothing but the relocation slots changes.
 pub fn relocate(r: &RelocatableModule, link: &impl SymbolTable) -> BResult<Vec<u32>> {
     let mut words = r.words.clone();
+    write_relocations(r, &mut words, |sym| link.resolve(sym))?;
+    Ok(words)
+}
+
+/// Patch a copy of the module, resolving each literal once in relocation order.
+pub(crate) fn write_relocations(
+    r: &RelocatableModule,
+    words: &mut [u32],
+    mut resolve: impl FnMut(&Symbol) -> Option<u32>,
+) -> BResult<()> {
     for (sym, at) in &r.relocs {
-        let n = link
-            .resolve(sym)
-            .ok_or_else(|| BuildError::Reloc(RelocRule::MissingSymbol(sym.clone())))?;
+        let n =
+            resolve(sym).ok_or_else(|| BuildError::Reloc(RelocRule::MissingSymbol(sym.clone())))?;
         let slot = words
             .get_mut(*at as usize)
             .ok_or(BuildError::Reloc(RelocRule::Offset(*at)))?;
         *slot = n;
     }
-    Ok(words)
+    Ok(())
 }
 
 /// Serialize a finalized module (consumes it; only the words are retained). Each kept routine
