@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Plato native single-change ports
+on:
+  push:
+    branches: ['qa/plato-native21-1218']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plato-native21-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    name: native-${{ matrix.group }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [memory, cache, render, views]
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          sparse-checkout: .qa/plato
+      - uses: actions/checkout@v4
+        with:
+          repository: steelbrain/metal2vulkan
+          ref: 2868a1c5a469ece9941a7c93ea940999e08739cd
+          path: native
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/crates/metal2vulkan-validation/corpus/observations/
+      - name: Toolchain
+        working-directory: native
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native -> target
+          key: plato-native21-${{ matrix.group }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - name: LLVM and SPIR-V tools
+        run: |
+          set -euo pipefail
+          ubuntu=/etc/apt/sources.list.d/ubuntu.sources
+          test -f "$ubuntu"
+          sudo apt-get update -o Dir::Etc::SourceList="$ubuntu" -o Dir::Etc::SourceParts=- -o APT::Get::List-Cleanup=0
+          sudo apt-get install -y llvm spirv-tools libvulkan1
+      - name: Independent native candidates
+        run: python3 -u tools/.qa/plato/run.py native '${{ matrix.group }}' 'results/${{ matrix.group }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plato-native21-${{ matrix.group }}
+          path: results/${{ matrix.group }}
+          retention-days: 7
