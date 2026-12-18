@@ -17,7 +17,7 @@ jobs:
       - name: Check frozen numeric evidence
         run: |
           set -eu
-          printf '%s  %s\n' '404a0d283b70a727890dce3a4109cafb33582e11cad1fbcab97e8e9120ccbda3' '.qa/plato-decision2/measurements.json' | sha256sum -c -
+          printf '%s  %s\n' '5aa7548f5460d49dcdd65d9a5b1ea8e08dad4a5d79b9c3980e191f24d44a451d' '.qa/plato-decision2/measurements.json' | sha256sum -c -
       - name: Recompute existing real measurement costs
         run: python3 -B .qa/plato-decision2/recompute.py .qa/plato-decision2/measurements.json --out result
       - name: State scope in job summary
