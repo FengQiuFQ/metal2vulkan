@@ -869,7 +869,7 @@ pub(crate) struct Image {
     sampled: Option<vk::ImageView>,
     /// The view of the storage-texture array's element, where shaders write it and the device
     /// stores its format through a storage image without a format.
-    storage: Option<vk::ImageView>,
+    storage: Option<StorageView>,
     /// The layout the image is in outside a copy, which its elements name.
     home: vk::ImageLayout,
     /// A draw may read an attachment of its own pass through a texture over the image (a colour
@@ -1271,6 +1271,14 @@ impl Zeroing {
 }
 
 impl Image {
+    fn storage_view(&self) -> Option<vk::ImageView> {
+        match self.storage {
+            Some(StorageView::Sampled) => self.sampled,
+            Some(StorageView::Own(view)) => Some(view),
+            None => None,
+        }
+    }
+
     /// The resources that alias its memory, where it is an exported surface's plane in place
     /// (`crate::handed::Aliases`).
     pub(crate) fn aliases(&self) -> Option<&Arc<Aliases>> {
@@ -1593,6 +1601,22 @@ impl Image {
     }
 }
 
+/// One owner per view creation, independent of the handle values a driver returns.
+#[derive(Clone, Copy)]
+enum StorageView {
+    Sampled,
+    Own(vk::ImageView),
+}
+
+impl StorageView {
+    fn owned(self) -> Option<vk::ImageView> {
+        match self {
+            Self::Sampled => None,
+            Self::Own(view) => Some(view),
+        }
+    }
+}
+
 impl Drop for Image {
     fn drop(&mut self) {
         if self.copied_over {
@@ -1608,7 +1632,7 @@ impl Drop for Image {
                 bytes: self.bytes,
             },
             false => Free::Texture {
-                views: [self.sampled, self.storage],
+                views: [self.sampled, self.storage.and_then(StorageView::owned)],
                 image: self.image,
                 backing: self.backing,
             },
@@ -2378,7 +2402,7 @@ impl Device {
             backing: Backing::Drawable,
             bytes: 0,
             sampled,
-            storage,
+            storage: storage.map(StorageView::Own),
             home,
             attachment_reads: false,
             shadowing: None,
@@ -2930,7 +2954,7 @@ impl Device {
         // element of its index, and the texture stores nothing a shader writes
         // (`TextureInner::stores`).
         let converted = (answered.as_ref()).is_some_and(|a| a.planes.converted.is_some());
-        let element_storage = storage.filter(|_| !converted);
+        let element_storage = image.storage_view().filter(|_| !converted);
         // Over a buffer in an image of its own for its pitch, its rows, which its index's
         // texel-buffer elements hold ([`TexelRows`]).
         let rows = match (&named, index) {
@@ -5215,7 +5239,7 @@ type Objects = (
     Backing,
     u64,
     Option<vk::ImageView>,
-    Option<vk::ImageView>,
+    Option<StorageView>,
 );
 
 /// Why [`make`] made no image.
@@ -6376,9 +6400,38 @@ impl Made {
             device.bind_image_memory(image, memory, offset)
         });
         bound.map_err(Error::vulkan("vkBindImageMemory"))?;
-        // SAFETY: the image is bound, of the plan's format, and has `info`'s usage.
         let usage = info.usage;
-        let (sampled, storage) = unsafe { self.views(core, image, shape, plan, usage) }?;
+        // Both elements name the whole image with the same format and usage. For a colour
+        // view whose channels read themselves, make just the storage view's identity form.
+        // A storage cube views its faces as a 2D array, unlike its sampled view.
+        let (sampled, storage) = if matches!(bind, Bind::Pooled)
+            && plan.storage
+            && usage.contains(vk::ImageUsageFlags::SAMPLED)
+            && storage_view_type(shape.view_type) == shape.view_type
+            && plan.sampled.is_some_and(|(c, aspect)| {
+                use vk::ComponentSwizzle as C;
+                aspect == vk::ImageAspectFlags::COLOR
+                    && [c.r, c.g, c.b, c.a] == [C::R, C::G, C::B, C::A]
+            }) {
+            // SAFETY: the image is bound and takes both views, as in `views` below.
+            let view = unsafe {
+                image_view(
+                    core,
+                    image,
+                    shape.view_type,
+                    plan.format,
+                    vk::ComponentMapping::default(),
+                    whole(vk::ImageAspectFlags::COLOR),
+                    plan.own_views(usage),
+                )
+            }?;
+            self.views.push(view);
+            (Some(view), Some(StorageView::Sampled))
+        } else {
+            // SAFETY: the image is bound, of the plan's format, and has `info`'s usage.
+            let (sampled, storage) = unsafe { self.views(core, image, shape, plan, usage) }?;
+            (sampled, storage.map(StorageView::Own))
+        };
         Ok((image, backing, requirements.size, sampled, storage))
     }
 
@@ -7364,7 +7417,10 @@ impl Texture {
         }
         // A converted texture's planes are made for shader writes (`Buffer::new_ycbcr_texture`),
         // so each image has its storage view.
-        let views = [inner.imaged().storage, planes.plane.inner.imaged().storage];
+        let views = [
+            inner.imaged().storage_view(),
+            planes.plane.inner.imaged().storage_view(),
+        ];
         let [Some(luma), Some(chroma)] = views else {
             return Err(gap());
         };
@@ -11217,7 +11273,7 @@ impl Device {
             backing: made.backing,
             bytes: made.bytes,
             sampled,
-            storage,
+            storage: storage.map(StorageView::Own),
             home,
             attachment_reads: looped || shadowing.is_some(),
             shadowing,
@@ -11343,3 +11399,19 @@ mod listed_tests;
 #[cfg(test)]
 #[path = "tests/sampled_view.rs"]
 mod sampled_view_tests;
+
+#[cfg(test)]
+mod pooled_view_ownership {
+    use super::StorageView;
+    use ash::vk::{self, Handle};
+
+    #[test]
+    fn a_shared_storage_view_has_no_second_owner() {
+        let sampled = vk::ImageView::from_raw(1);
+        let shared = [Some(sampled), StorageView::Sampled.owned()];
+        assert_eq!(shared.into_iter().flatten().collect::<Vec<_>>(), [sampled]);
+        // Equal raw handles do not turn two independent creations into one owner.
+        let own = [Some(sampled), StorageView::Own(sampled).owned()];
+        assert_eq!(own.into_iter().flatten().collect::<Vec<_>>(), [sampled; 2]);
+    }
+}

@@ -669,6 +669,7 @@ labels! {
     LostWritesPerSample = "lost_writes_per_sample",
     MakePartsSurface = "make_parts_surface",
     MakePartsTexture = "make_parts_texture",
+    MakePartsViews = "make_parts_views",
     MakerAskInWindow = "maker_ask_in_window",
     MakerSleepsQuiet = "maker_sleeps_quiet",
     MakerStopInWindow = "maker_stop_in_window",

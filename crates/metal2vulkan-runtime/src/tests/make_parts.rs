@@ -74,6 +74,48 @@ mod on_device {
     }
 
     #[test]
+    fn every_device_shares_only_identical_sampled_and_storage_views() {
+        use crate::texture::TextureObject;
+        use crate::{Error, Refusal, StorageMode, TextureSwizzle};
+
+        each_device(Label::MakePartsViews, |name, _, device| {
+            let _grant = device.grant_indices(IndexClass::Texture, 1, 4).unwrap();
+            let counters = device.counters();
+            let mut d =
+                TextureDescriptor::new(TextureType::Type2D, PixelFormat::RGBA8Unorm, 64, 64);
+            d.usage = TextureUsage::SHADER_READ | TextureUsage::SHADER_WRITE;
+            d.storage_mode = StorageMode::Private;
+            let check = |d: &TextureDescriptor, index, separate| {
+                let before = counters.metrics().image_view_creates.count;
+                let texture = device.new_texture(d, Some(index)).unwrap();
+                let count = counters.metrics().image_view_creates.count - before;
+                // A device without a direct storage element needs only the sampled view.
+                let stores = texture.object().has_storage_view();
+                let extra = separate && stores;
+                assert_eq!(count, 1 + u64::from(extra), "{name}: {d:?}");
+                stores
+            };
+            let stores = check(&d, 1, false);
+            let mut swapped = d;
+            swapped.swizzle.red = TextureSwizzle::Blue;
+            swapped.swizzle.blue = TextureSwizzle::Red;
+            let before = counters.metrics().image_view_creates.count;
+            assert!(matches!(
+                device.new_texture(&swapped, Some(2)),
+                Err(Error::Refused(Refusal::TextureSwizzleWithWrites))
+            ));
+            assert_eq!(counters.metrics().image_view_creates.count, before);
+            swapped.usage = TextureUsage::SHADER_READ;
+            assert!(!check(&swapped, 2, false), "{name}");
+            d.texture_type = TextureType::Cube;
+            check(&d, 3, true);
+            d.texture_type = TextureType::Type2DArray;
+            d.array_length = 2;
+            assert_eq!(check(&d, 4, false), stores, "{name}");
+        });
+    }
+
+    #[test]
     fn every_device_times_an_exported_surfaces_make_by_part() {
         each_device(Label::MakePartsSurface, |name, _, device| {
             for handle in ExportHandle::ALL {
