@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Every candidate is applied independently to the exact native development base.
 name: Plato native single-change ports
 on:
   push:
